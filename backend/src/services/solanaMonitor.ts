@@ -91,8 +91,6 @@ export class SolanaMonitor {
             currentBalance
           );
 
-          const status = this.determineStatus(changePercentage);
-
           // Analyze recent activity to determine transaction types
           // Pass the distribution timestamp to exclude the initial distribution transaction
           // Reduced from 20 to 5 transactions to minimize API calls
@@ -101,6 +99,9 @@ export class SolanaMonitor {
             5,
             wallet.timestamp
           );
+
+          // Determine status based on both change percentage and activity type
+          const status = this.determineStatus(changePercentage, activity.activityType);
 
           return {
             ...wallet,
@@ -139,9 +140,18 @@ export class SolanaMonitor {
   }
 
   /**
-   * Determine wallet status based on balance change
+   * Determine wallet status based on balance change and activity type
    */
-  private determineStatus(changePercentage: number): WalletData['status'] {
+  private determineStatus(
+    changePercentage: number,
+    activityType: 'confirmed_sale' | 'suspected_sale' | 'transferred' | 'holding'
+  ): WalletData['status'] {
+    // If only transferred (no actual sale), mark as holding regardless of balance
+    if (activityType === 'transferred' && changePercentage <= -90) {
+      return 'holding'; // Just transferred, not sold
+    }
+    
+    // For confirmed or suspected sales, use balance change to determine severity
     if (changePercentage <= -90) {
       return 'sold_all';
     } else if (changePercentage <= -50) {

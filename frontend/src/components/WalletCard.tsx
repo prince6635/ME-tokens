@@ -7,32 +7,43 @@ interface WalletCardProps {
 }
 
 export function WalletCard({ wallet, rank }: WalletCardProps) {
-  const getStatusConfig = (status: WalletData['status']) => {
-    switch (status) {
+  const getStatusConfig = (wallet: WalletData) => {
+    // If only transferred (not sold), show different status
+    if (wallet.activityType === 'transferred' && wallet.changePercentage <= -90) {
+      return {
+        label: 'Transferred',
+        bgColor: 'bg-blue-100',
+        textColor: 'text-blue-800',
+        borderColor: 'border-blue-200'
+      };
+    }
+
+    // For actual sales, use status
+    switch (wallet.status) {
       case 'holding':
         return {
-          label: 'Holding',
+          label: wallet.activityType === 'holding' ? 'Holding' : 'Active',
           bgColor: 'bg-green-100',
           textColor: 'text-green-800',
           borderColor: 'border-green-200'
         };
       case 'sold_partial':
         return {
-          label: 'Partial Sale',
+          label: wallet.activityType === 'confirmed_sale' ? 'Sold (Partial)' : 'Partial Sale',
           bgColor: 'bg-yellow-100',
           textColor: 'text-yellow-800',
           borderColor: 'border-yellow-200'
         };
       case 'sold_major':
         return {
-          label: 'Major Sale',
+          label: wallet.activityType === 'confirmed_sale' ? 'Sold (Major)' : 'Major Sale',
           bgColor: 'bg-orange-100',
           textColor: 'text-orange-800',
           borderColor: 'border-orange-200'
         };
       case 'sold_all':
         return {
-          label: 'Sold All',
+          label: wallet.activityType === 'confirmed_sale' ? 'Sold All' : 'All Gone',
           bgColor: 'bg-red-100',
           textColor: 'text-red-800',
           borderColor: 'border-red-200'
@@ -40,7 +51,7 @@ export function WalletCard({ wallet, rank }: WalletCardProps) {
     }
   };
 
-  const statusConfig = getStatusConfig(wallet.status);
+  const statusConfig = getStatusConfig(wallet);
 
   const formatAddress = (address: string) => {
     if (address.length <= 12) return address;
@@ -127,23 +138,51 @@ export function WalletCard({ wallet, rank }: WalletCardProps) {
         </div>
       </div>
 
+      {/* Activity Type Indicator */}
+      <div className="mb-3">
+        {wallet.activityType === 'confirmed_sale' && (
+          <div className="flex items-center gap-2 text-sm font-semibold text-red-700 bg-red-50 px-3 py-2 rounded border border-red-200">
+            <span className="text-lg">🔴</span>
+            <span>Confirmed Sale (DEX)</span>
+          </div>
+        )}
+        {wallet.activityType === 'suspected_sale' && (
+          <div className="flex items-center gap-2 text-sm font-semibold text-orange-700 bg-orange-50 px-3 py-2 rounded border border-orange-200">
+            <span className="text-lg">🟡</span>
+            <span>Suspected Sale (CEX Deposit)</span>
+          </div>
+        )}
+        {wallet.activityType === 'transferred' && (
+          <div className="flex items-center gap-2 text-sm font-semibold text-blue-700 bg-blue-50 px-3 py-2 rounded border border-blue-200">
+            <span className="text-lg">🔵</span>
+            <span>Transferred (Not Sold)</span>
+          </div>
+        )}
+        {wallet.activityType === 'holding' && wallet.changePercentage < -10 && (
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-700 bg-gray-50 px-3 py-2 rounded border border-gray-200">
+            <span className="text-lg">⚪</span>
+            <span>Balance Decreased (Unknown Activity)</span>
+          </div>
+        )}
+      </div>
+
       {/* Activity Details */}
       {(wallet.activityDetails.dexSwaps > 0 || wallet.activityDetails.cexDeposits > 0 || wallet.activityDetails.transfers > 0) && (
         <div className="mb-3 text-xs">
           <div className="flex flex-wrap gap-2">
             {wallet.activityDetails.dexSwaps > 0 && (
               <span className="px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200">
-                🔴 {wallet.activityDetails.dexSwaps} DEX swap{wallet.activityDetails.dexSwaps > 1 ? 's' : ''}
+                {wallet.activityDetails.dexSwaps} DEX swap{wallet.activityDetails.dexSwaps > 1 ? 's' : ''}
               </span>
             )}
             {wallet.activityDetails.cexDeposits > 0 && (
               <span className="px-2 py-1 bg-orange-50 text-orange-700 rounded border border-orange-200">
-                🟡 {wallet.activityDetails.cexDeposits} CEX deposit{wallet.activityDetails.cexDeposits > 1 ? 's' : ''}
+                {wallet.activityDetails.cexDeposits} CEX deposit{wallet.activityDetails.cexDeposits > 1 ? 's' : ''}
               </span>
             )}
             {wallet.activityDetails.transfers > 0 && (
               <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-200">
-                🔵 {wallet.activityDetails.transfers} transfer{wallet.activityDetails.transfers > 1 ? 's' : ''}
+                {wallet.activityDetails.transfers} transfer{wallet.activityDetails.transfers > 1 ? 's' : ''}
               </span>
             )}
           </div>
